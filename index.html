@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TKD">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Taekwondo Training</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #111111;
+    --surface2: #181818;
+    --border: #1e1e1e;
+    --text: #f0ece0;
+    --muted: #555;
+    --gold: #d4a017;
+    --red: #c0392b;
+    --safe-top: env(safe-area-inset-top, 44px);
+    --safe-bottom: env(safe-area-inset-bottom, 34px);
+    --tab-h: 64px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', -apple-system, sans-serif;
+    overflow: hidden;
+    position: fixed;
+  }
+
+  /* ── APP SHELL ── */
+  #app {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    padding-top: var(--safe-top);
+  }
+
+  /* ── STATUS BAR SPACER ── */
+  .status-bar {
+    height: 0;
+  }
+
+  /* ── HEADER ── */
+  .app-header {
+    padding: 16px 20px 12px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .app-header::after {
+    content: '태권도';
+    position: absolute;
+    right: -8px; top: -4px;
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 64px;
+    color: rgba(255,255,255,0.03);
+    pointer-events: none;
+    line-height: 1;
+  }
+  .header-eyebrow {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .header-title {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 28px;
+    line-height: 1;
+    letter-spacing: -0.5px;
+  }
+  .header-title span { color: var(--red); }
+
+  /* ── BELT STRIP ── */
+  .belt-strip {
+    display: flex;
+    overflow-x: auto;
+    padding: 12px 16px;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .belt-strip::-webkit-scrollbar { display: none; }
+  .belt-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .belt-pip {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    transition: all 0.3s;
+  }
+  .belt-node.active .belt-pip {
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(212,160,23,0.5);
+    transform: scale(1.15);
+    font-size: 12px;
+  }
+  .belt-node.done .belt-pip { opacity: 0.5; }
+  .belt-pip-label {
+    font-size: 8px;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .belt-node.active .belt-pip-label { color: var(--gold); }
+  .belt-connector {
+    width: 20px; height: 2px;
+    background: var(--border);
+    margin-top: 13px;
+    flex-shrink: 0;
+  }
+
+  /* ── SCROLL AREA ── */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 16px);
+  }
+
+  /* ── TAB BAR ── */
+  .tab-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: calc(var(--tab-h) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: rgba(13,13,13,0.95);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: stretch;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    z-index: 100;
+  }
+  .tab-btn {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 3px;
+    background: none; border: none;
+    color: var(--muted);
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    transition: color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    padding-top: 8px;
+  }
+  .tab-btn.active { color: var(--red); }
+  .tab-icon { font-size: 20px; line-height: 1; }
+  .tab-label { font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  /* ── PANELS ── */
+  .panel { display: none; padding: 16px; }
+  .panel.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .card-header {
+    padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 20px;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-lbl { font-size: 9px; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ── XP BAR ── */
+  .xp-wrap { padding: 0 16px 14px; }
+  .xp-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .xp-bar { height: 5px; background: #1a1a1a; border-radius: 3px; overflow: hidden; }
+  .xp-fill { height: 100%; background: linear-gradient(90deg, var(--gold), #e67e22); border-radius: 3px; transition: width 0.6s ease; }
+
+  /* ── STREAK ── */
+  .streak-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 12px;
+  }
+  .streak-flame { font-size: 32px; }
+  .streak-num { font-family: 'Black Han Sans', sans-serif; font-size: 36px; color: #f39c12; line-height: 1; }
+  .streak-text { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* ── TODAY ── */
+  .session-hero {
+    padding: 14px 16px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .session-day {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 22px;
+  }
+  .session-sub { font-size: 11px; color: var(--muted); margin-top: 2px; letter-spacing: 0.5px; }
+
+  /* ── PHASE BLOCKS ── */
+  .phase-block {
+    border-bottom: 1px solid var(--border);
+  }
+  .phase-block:last-child { border-bottom: none; }
+  .phase-toggle {
+    width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 16px;
+    background: none; border: none;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    text-align: left;
+    cursor: pointer;
+  }
+  .phase-left { display: flex; align-items: center; gap: 10px; }
+  .phase-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .phase-name { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #aaa; }
+  .phase-right { display: flex; align-items: center; gap: 8px; }
+  .phase-mins { font-size: 11px; color: var(--muted); font-family: 'Black Han Sans', sans-serif; letter-spacing: 1px; }
+  .phase-chevron { font-size: 10px; color: var(--muted); transition: transform 0.2s; }
+  .phase-chevron.open { transform: rotate(90deg); }
+  .phase-body { display: none; padding: 0 16px 8px; }
+  .phase-body.open { display: block; }
+
+  .ex-row {
+    display: flex; align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #131313;
+    gap: 12px;
+  }
+  .ex-row:last-child { border-bottom: none; }
+  .ex-check {
+    width: 22px; height: 22px;
+    border: 1.5px solid #2a2a2a;
+    border-radius: 6px;
+    background: none;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 12px;
+    color: transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .ex-row.done .ex-check { background: var(--red); border-color: var(--red); color: white; }
+  .ex-info { flex: 1; }
+  .ex-name { font-size: 13px; color: #ccc; }
+  .ex-row.done .ex-name { color: #3a3a3a; text-decoration: line-through; }
+  .ex-tip { font-size: 10px; color: #444; font-style: italic; margin-top: 2px; }
+  .ex-detail { font-size: 10px; color: var(--muted); text-align: right; white-space: nowrap; letter-spacing: 0.3px; }
+
+  /* ── COMPLETE BUTTON ── */
+  .complete-btn {
+    margin: 14px 16px 0;
+    width: calc(100% - 32px);
+    padding: 15px;
+    background: var(--red);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .complete-btn:disabled { background: #1e1e1e; color: #333; }
+  .complete-btn:active:not(:disabled) { opacity: 0.75; }
+
+  /* ── CURRICULUM ── */
+  .curr-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .curr-row {
+    display: flex; align-items: center;
+    padding: 14px 16px; gap: 14px;
+    cursor: pointer;
+    background: none; border: none;
+    width: 100%; text-align: left;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .curr-swatch { width: 36px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .curr-info { flex: 1; }
+  .curr-name-text { font-family: 'Black Han Sans', sans-serif; font-size: 15px; }
+  .curr-sub-text { font-size: 10px; color: var(--muted); margin-top: 2px; letter-spacing: 0.5px; }
+  .curr-chevron { font-size: 10px; color: var(--muted); transition: transform 0.2s; }
+  .curr-chevron.open { transform: rotate(90deg); }
+  .curr-body { display: none; padding: 0 16px 14px; border-top: 1px solid var(--border); }
+  .curr-body.open { display: block; }
+  .curr-body p { font-size: 12px; color: #666; line-height: 1.7; padding-top: 12px; }
+  .skill-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .skill-tag {
+    padding: 3px 9px;
+    border: 1px solid #222;
+    border-radius: 20px;
+    font-size: 10px;
+    color: #777;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── PROMOTION ── */
+  .promo-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .next-swatch { width: 50px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+  .promo-title { font-family: 'Black Han Sans', sans-serif; font-size: 18px; }
+  .promo-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .req-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .req-row:last-child { border-bottom: none; }
+  .req-icon {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid #2a2a2a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: transparent;
+  }
+  .req-icon.met { background: #0e2a0e; border-color: #27ae60; color: #27ae60; }
+  .req-title { font-size: 13px; color: #ccc; }
+  .req-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding-left: 2px;
+  }
+
+  /* ── SETTINGS ── */
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { font-size: 13px; }
+  .setting-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .toggle {
+    width: 46px; height: 26px;
+    background: #2a2a2a;
+    border-radius: 13px;
+    border: none; cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--red); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+    top: 3px; left: 3px;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+  .toggle.on::after { transform: translateX(20px); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: calc(var(--tab-h) + var(--safe-bottom) + 16px);
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--gold);
+    color: #000;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+    z-index: 200;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── HAPTIC FEEL ── */
+  .phase-toggle:active, .ex-check:active, .curr-row:active { opacity: 0.7; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- HEADER -->
+  <div class="app-header">
+    <div class="header-eyebrow">Self-Training · 30 Min/Day</div>
+    <div class="header-title">TAE<span>KWON</span>DO</div>
+  </div>
+
+  <!-- BELT STRIP -->
+  <div class="belt-strip" id="beltStrip"></div>
+
+  <!-- SCROLL AREA -->
+  <div class="scroll-area">
+    <!-- HOME -->
+    <div class="panel active" id="panel-home">
+      <div style="margin-bottom:12px;">
+        <div class="section-label">Current Belt</div>
+        <div class="card">
+          <div class="card-header">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div id="homeSwatch" style="width:44px;height:13px;border-radius:3px;"></div>
+              <div>
+                <div style="font-family:'Black Han Sans',sans-serif;font-size:17px;" id="homeBeltName">White Belt</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;" id="homeBeltWeeks">Weeks 1–6</div>
+              </div>
+            </div>
+          </div>
+          <div class="xp-wrap">
+            <div class="xp-meta">
+              <span>Belt Progress</span>
+              <span id="xpLabel">0 / 18 sessions</span>
+            </div>
+            <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div class="section-label">Streak</div>
+        <div class="streak-card">
+          <div class="streak-flame">🔥</div>
+          <div>
+            <div class="streak-num" id="streakNum">0</div>
+            <div class="streak-text">Day Streak</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div class="section-label">Lifetime Stats</div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-val" id="statSess">0</div><div class="stat-lbl">Sessions</div></div>
+          <div class="stat-card"><div class="stat-val" id="statMins">0</div><div class="stat-lbl">Minutes</div></div>
+          <div class="stat-card"><div class="stat-val" id="statLevel">1</div><div class="stat-lbl">Belt</div></div>
+          <div class="stat-card"><div class="stat-val" id="statPromos">0</div><div class="stat-lbl">Promos</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRAIN -->
+    <div class="panel" id="panel-train">
+      <div class="card" id="sessionCard">
+        <div class="session-hero">
+          <div class="session-day" id="sessionDay">Day 1 Training</div>
+          <div class="session-sub" id="sessionSub">White Belt · Foundations · 30 MIN</div>
+        </div>
+        <div id="sessionPhases"></div>
+      </div>
+      <button class="complete-btn" id="completeBtn" onclick="completeSession()">✓ Mark Session Complete</button>
+    </div>
+
+    <!-- BELTS -->
+    <div class="panel" id="panel-belts">
+      <div class="section-label" style="margin-bottom:12px;">Your Path to Black Belt</div>
+      <div id="curriculumList"></div>
+    </div>
+
+    <!-- TEST -->
+    <div class="panel" id="panel-test">
+      <div class="promo-hero" id="promoHero">
+        <div>
+          <div style="font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Testing For</div>
+          <div class="next-swatch" id="nextSwatch"></div>
+        </div>
+        <div>
+          <div class="promo-title" id="nextBeltName">Yellow Belt</div>
+          <div class="promo-sub" id="promoSub">Complete requirements to promote</div>
+        </div>
+      </div>
+      <div class="card" id="reqCard"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="panel" id="panel-settings">
+      <div class="section-label" style="margin-bottom:12px;">Preferences</div>
+      <div class="card">
+        <div class="setting-row">
+          <div><div class="setting-label">Daily Reminder</div><div class="setting-sub">Notify me to train each day</div></div>
+          <button class="toggle" onclick="this.classList.toggle('on')"></button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-label">Rest Days</div><div class="setting-sub">Sunday = active recovery</div></div>
+          <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-label">Form Tips</div><div class="setting-sub">Show coaching notes</div></div>
+          <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:20px;margin-bottom:12px;">Danger Zone</div>
+      <div class="card">
+        <div class="setting-row">
+          <div><div class="setting-label">Reset All Progress</div><div class="setting-sub">Restart from White Belt</div></div>
+          <button onclick="resetProgress()" style="padding:6px 14px;background:none;border:1px solid var(--red);color:var(--red);border-radius:8px;font-size:12px;cursor:pointer;">Reset</button>
+        </div>
+      </div>
+
+      <div style="padding:20px 0;text-align:center;font-size:10px;color:#333;letter-spacing:1px;">
+        TAEKWONDO SELF-TRAINING v1.0<br>
+        <span style="margin-top:4px;display:block;">Add to Home Screen for best experience</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('home')" id="tab-home">
+      <div class="tab-icon">🏠</div>
+      <div class="tab-label">Home</div>
+    </button>
+    <button class="tab-btn" onclick="switchTab('train')" id="tab-train">
+      <div class="tab-icon">🥋</div>
+      <div class="tab-label">Train</div>
+    </button>
+    <button class="tab-btn" onclick="switchTab('belts')" id="tab-belts">
+      <div class="tab-icon">📋</div>
+      <div class="tab-label">Belts</div>
+    </button>
+    <button class="tab-btn" onclick="switchTab('test')" id="tab-test">
+      <div class="tab-icon">⬆️</div>
+      <div class="tab-label">Promote</div>
+    </button>
+    <button class="tab-btn" onclick="switchTab('settings')" id="tab-settings">
+      <div class="tab-icon">⚙️</div>
+      <div class="tab-label">Settings</div>
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+const BELTS = [
+  {
+    name:"White Belt", color:"#d4cfc5", weeks:"Weeks 1–6", sessions:18,
+    focus:"Foundations & Discipline",
+    desc:"Build your foundation. Learn to stand, move, breathe, and fall. These weeks develop the physical literacy every higher technique depends on.",
+    skills:["Horse Stance","Front Stance","Walking Stance","Bowing","Falling Safely","3 Basic Blocks","Front Kick (Ap Chagi)"],
+    phases:[
+      { name:"Warm-Up", color:"#e67e22", mins:"5 MIN", exs:[
+        { n:"Neck Rolls & Shoulder Circles", d:"30 sec each", t:"Move slowly and deliberately" },
+        { n:"Hip Circles", d:"10 each direction", t:null },
+        { n:"Light Jumping Jacks", d:"20 reps", t:"Get blood moving" },
+        { n:"Leg Swings (front/side)", d:"10 each leg", t:"Hold a wall for balance" }
+      ]},
+      { name:"Stance Training", color:"#9b59b6", mins:"8 MIN", exs:[
+        { n:"Horse Stance Hold", d:"3 × 30 sec", t:"Feet shoulder-width+1, toes forward, back straight" },
+        { n:"Walking Stance Practice", d:"10 steps fwd/back", t:"One fist-width apart laterally" },
+        { n:"Front Stance", d:"20 sec each side", t:"Front knee over front foot" }
+      ]},
+      { name:"Kicks & Strikes", color:"#c0392b", mins:"10 MIN", exs:[
+        { n:"Front Kick (Ap Chagi)", d:"10 × each leg, slow", t:"Chamber first, extend, retract" },
+        { n:"Low Block (Arae Makgi)", d:"20 reps each arm", t:"Block ends at thigh, fist perpendicular" },
+        { n:"Middle Block (Momtong Makgi)", d:"20 reps each arm", t:"Fist at shoulder height" },
+        { n:"High Block (Olgul Makgi)", d:"20 reps each arm", t:"One fist above forehead" }
+      ]},
+      { name:"Poomsae", color:"#27ae60", mins:"5 MIN", exs:[
+        { n:"Taegeuk 1 Jang — First Half", d:"5 slow reps", t:"Learn 8 movements this week. Quality over speed." }
+      ]},
+      { name:"Cool-Down", color:"#2980b9", mins:"2 MIN", exs:[
+        { n:"Standing Forward Fold", d:"30 sec", t:"Let gravity do the work" },
+        { n:"Seated Butterfly Stretch", d:"30 sec", t:"Gently press knees toward floor" },
+        { n:"Deep Breathing", d:"5 slow breaths", t:"Exhale tension, inhale focus" }
+      ]}
+    ],
+    reqs:[
+      { title:"18 Training Sessions", desc:"Complete all beginner sessions", key:"sessions" },
+      { title:"Taegeuk 1 Jang — Full Pattern", desc:"All 20 movements from memory", key:"poomsae" },
+      { title:"3 Basic Blocks", desc:"Low, Middle, High — both arms", key:"blocks" },
+      { title:"Front Kick — Both Legs", desc:"10 controlled kicks each side", key:"kick" },
+      { title:"7-Day Streak", desc:"Train 7 consecutive days", key:"streak" }
+    ]
+  },
+  {
+    name:"Yellow Belt", color:"#f4d03f", weeks:"Weeks 7–12", sessions:18,
+    focus:"Precision & Power",
+    desc:"You've built the foundation. Now generate power, combine techniques, and begin sparring footwork. Taegeuk 2 Jang adds new strikes and directional changes.",
+    skills:["Side Kick (Yop Chagi)","Roundhouse Kick (Dollyo Chagi)","Punch Combo","Taegeuk 2 Jang","Step-Sparring Basics"],
+    phases:[], reqs:[
+      { title:"36 Total Sessions", desc:"Cumulative training record", key:"sessions36" },
+      { title:"Taegeuk 2 Jang", desc:"Full pattern from memory", key:"poomsae2" },
+      { title:"Roundhouse Kick", desc:"10 reps each leg, hip rotation correct", key:"round" },
+      { title:"3-Strike Combo", desc:"Jab-Cross-Front Kick sequence", key:"combo" }
+    ]
+  },
+  {
+    name:"Green Belt", color:"#27ae60", weeks:"Weeks 13–20", sessions:24,
+    focus:"Speed & Combinations",
+    desc:"Develop fluid combinations, faster reaction time, and begin self-defense applications. Jumping kicks are introduced at the end of this phase.",
+    skills:["Jumping Front Kick","Back Kick (Dwi Chagi)","Taegeuk 3 & 4 Jang","1-Step Sparring","Joint Lock Basics"],
+    phases:[], reqs:[
+      { title:"60 Total Sessions", desc:"Cumulative training record", key:"sessions60" },
+      { title:"Taegeuk 3 & 4 Jang", desc:"Both patterns from memory", key:"poomsae34" },
+      { title:"Back Kick", desc:"10 reps each side with correct chamber", key:"back" },
+      { title:"Jumping Front Kick", desc:"5 reps each side, controlled landing", key:"jump" }
+    ]
+  },
+  {
+    name:"Blue Belt", color:"#2980b9", weeks:"Weeks 21–30", sessions:27,
+    focus:"Power & Strategy",
+    desc:"Techniques become tools for thinking — distance management, timing, and strategic combinations replace pure repetition.",
+    skills:["Spinning Hook Kick","Taegeuk 5 & 6 Jang","Free Sparring Footwork","Breaking Technique Prep"],
+    phases:[], reqs:[
+      { title:"87 Total Sessions", desc:"Cumulative training record", key:"sessions87" },
+      { title:"Taegeuk 5 & 6 Jang", desc:"Both patterns from memory", key:"poomsae56" },
+      { title:"Spinning Hook Kick", desc:"5 reps each side, controlled", key:"spin" },
+      { title:"Continuous Combo", desc:"5-strike combo without stopping", key:"combo5" }
+    ]
+  },
+  {
+    name:"Red Belt", color:"#c0392b", weeks:"Weeks 31–44", sessions:36,
+    focus:"Mastery & Leadership",
+    desc:"Red belt is the final stage before black. Self-defense scenarios, advanced Poomsae, and mental discipline define this stage.",
+    skills:["Taegeuk 7 & 8 Jang","Flying Side Kick","Self-Defense Scenarios","Reflex Drills","Teaching Basics"],
+    phases:[], reqs:[
+      { title:"123 Total Sessions", desc:"Cumulative training record", key:"sessions123" },
+      { title:"Taegeuk 7 & 8 Jang", desc:"Both patterns with energy and precision", key:"poomsae78" },
+      { title:"Flying Side Kick", desc:"Controlled attempt with proper form", key:"fly" },
+      { title:"30-Day Streak", desc:"Train 30 consecutive days", key:"streak30" }
+    ]
+  },
+  {
+    name:"Black Belt", color:"#1a1a1a", weeks:"Week 45+", sessions:0,
+    focus:"The Beginning of Mastery",
+    desc:"Black belt is not the end — it is the first true beginning. Every technique is an expression of years of discipline.",
+    skills:["Koryo Poomsae","Advanced Breaking","Teaching","Continuous Growth"],
+    phases:[], reqs:[
+      { title:"All Previous Belts Earned", desc:"Complete the full curriculum", key:"allBelts" },
+      { title:"Final Examination", desc:"Full Poomsae, sparring, and board breaking", key:"exam" }
+    ]
+  }
+];
+
+// ── STATE ──
+let S = JSON.parse(localStorage.getItem('tkd2_state') || 'null') || {
+  belt:0, sessions:0, streak:0, lastDate:null,
+  totalMins:0, promotions:0, exDone:{}
+};
+
+function save() { localStorage.setItem('tkd2_state', JSON.stringify(S)); }
+
+// ── BOOT ──
+function init() {
+  checkStreak();
+  renderBeltStrip();
+  renderHome();
+  renderTrain();
+  renderCurriculum();
+  renderPromotion();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+}
+
+function checkStreak() {
+  const today = new Date().toDateString();
+  const yest = new Date(Date.now()-86400000).toDateString();
+  if (S.lastDate === today) return;
+  if (S.lastDate !== yest && S.lastDate) { S.streak = 0; save(); }
+}
+
+// ── BELT STRIP ──
+function renderBeltStrip() {
+  const el = document.getElementById('beltStrip');
+  el.innerHTML = BELTS.map((b,i) => `
+    ${i>0?'<div class="belt-connector"></div>':''}
+    <div class="belt-node ${i===S.belt?'active':i<S.belt?'done':''}">
+      <div class="belt-pip" style="background:${i<=S.belt?b.color+'22':'transparent'};border-color:${i<=S.belt?b.color:'#222'}">
+        ${i<S.belt?'✓':i+1}
+      </div>
+      <div class="belt-pip-label">${b.name.split(' ')[0]}</div>
+    </div>
+  `).join('');
+}
+
+// ── HOME ──
+function renderHome() {
+  const b = BELTS[S.belt];
+  const needed = b.sessions||18;
+  const done = Math.min(S.sessions, needed);
+  document.getElementById('homeSwatch').style.background = b.color;
+  document.getElementById('homeBeltName').textContent = b.name;
+  document.getElementById('homeBeltWeeks').textContent = b.weeks;
+  document.getElementById('xpLabel').textContent = `${done} / ${needed} sessions`;
+  document.getElementById('xpFill').style.width = Math.round(done/needed*100)+'%';
+  document.getElementById('streakNum').textContent = S.streak;
+  document.getElementById('statSess').textContent = S.sessions;
+  document.getElementById('statMins').textContent = S.totalMins;
+  document.getElementById('statLevel').textContent = S.belt+1;
+  document.getElementById('statPromos').textContent = S.promotions;
+}
+
+// ── TRAIN ──
+function renderTrain() {
+  const b = BELTS[S.belt];
+  const phases = b.phases.length ? b.phases : BELTS[0].phases;
+  document.getElementById('sessionDay').textContent = `Day ${S.sessions+1} Training`;
+  document.getElementById('sessionSub').textContent = `${b.name} · ${b.focus} · 30 MIN`;
+
+  document.getElementById('sessionPhases').innerHTML = phases.map((ph,pi) => `
+    <div class="phase-block">
+      <button class="phase-toggle" onclick="togglePhase(${pi})">
+        <div class="phase-left">
+          <div class="phase-dot" style="background:${ph.color}"></div>
+          <div class="phase-name">${ph.name}</div>
+        </div>
+        <div class="phase-right">
+          <div class="phase-mins">${ph.mins}</div>
+          <div class="phase-chevron ${pi===0?'open':''}" id="chev-${pi}">▶</div>
+        </div>
+      </button>
+      <div class="phase-body ${pi===0?'open':''}" id="pb-${pi}">
+        ${ph.exs.map((ex,ei)=>{
+          const k=`${pi}-${ei}`, dn=S.exDone[k];
+          return `<div class="ex-row ${dn?'done':''}" id="ex-${pi}-${ei}">
+            <button class="ex-check" onclick="toggleEx(${pi},${ei})">${dn?'✓':''}</button>
+            <div class="ex-info">
+              <div class="ex-name">${ex.n}</div>
+              ${ex.t?`<div class="ex-tip">${ex.t}</div>`:''}
+            </div>
+            <div class="ex-detail">${ex.d}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  updateCompleteBtn();
+}
+
+function togglePhase(pi) {
+  const pb = document.getElementById(`pb-${pi}`);
+  const ch = document.getElementById(`chev-${pi}`);
+  pb.classList.toggle('open');
+  ch.classList.toggle('open');
+}
+
+function toggleEx(pi,ei) {
+  const k=`${pi}-${ei}`;
+  S.exDone[k] = !S.exDone[k];
+  save();
+  const row = document.getElementById(`ex-${pi}-${ei}`);
+  const check = row.querySelector('.ex-check');
+  if (S.exDone[k]) { row.classList.add('done'); check.textContent='✓'; }
+  else { row.classList.remove('done'); check.textContent=''; }
+  updateCompleteBtn();
+}
+
+function updateCompleteBtn() {
+  const btn = document.getElementById('completeBtn');
+  const today = new Date().toDateString();
+  if (S.lastDate===today) {
+    btn.textContent = '✓ Session Completed Today';
+    btn.disabled = true;
+  } else {
+    btn.textContent = '✓ Mark Session Complete';
+    btn.disabled = false;
+  }
+}
+
+function completeSession() {
+  const today = new Date().toDateString();
+  const yest = new Date(Date.now()-86400000).toDateString();
+  S.sessions++;
+  S.totalMins += 30;
+  S.exDone = {};
+  S.streak = S.lastDate===yest ? S.streak+1 : 1;
+  S.lastDate = today;
+  save();
+  showToast('SESSION COMPLETE  +30 MIN 🔥');
+  renderBeltStrip();
+  renderHome();
+  renderTrain();
+  renderPromotion();
+}
+
+// ── CURRICULUM ──
+function renderCurriculum() {
+  document.getElementById('curriculumList').innerHTML = BELTS.map((b,i)=>`
+    <div class="curr-item">
+      <button class="curr-row" onclick="toggleCurr(${i})">
+        <div class="curr-swatch" style="background:${b.color}"></div>
+        <div class="curr-info">
+          <div class="curr-name-text">${b.name} ${i<S.belt?'✓':i===S.belt?'← Now':''}</div>
+          <div class="curr-sub-text">${b.focus} · ${b.weeks}</div>
+        </div>
+        <div class="curr-chevron" id="cc-${i}">▶</div>
+      </button>
+      <div class="curr-body" id="cb-${i}">
+        <p>${b.desc}</p>
+        <div class="skill-tags">${b.skills.map(s=>`<span class="skill-tag">${s}</span>`).join('')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleCurr(i) {
+  document.getElementById(`cb-${i}`).classList.toggle('open');
+  document.getElementById(`cc-${i}`).classList.toggle('open');
+}
+
+// ── PROMOTION ──
+function renderPromotion() {
+  const ni = S.belt+1;
+  if (ni>=BELTS.length) {
+    document.getElementById('promoSub').textContent = '🎉 You have reached Black Belt!';
+    return;
+  }
+  const next = BELTS[ni];
+  const cur = BELTS[S.belt];
+  document.getElementById('nextSwatch').style.background = next.color;
+  document.getElementById('nextBeltName').textContent = next.name;
+
+  const sessNeeded = cur.sessions||18;
+  const sessMet = S.sessions >= sessNeeded;
+  const streakMet = S.streak >= 7;
+
+  const allMet = sessMet && streakMet;
+  document.getElementById('promoSub').textContent = allMet
+    ? '🎉 Ready! Perform your test and advance.'
+    : 'Complete all requirements below to unlock promotion.';
+
+  document.getElementById('reqCard').innerHTML =
+    cur.reqs.map(r=>{
+      let met = r.key==='sessions'?sessMet:r.key==='streak'?streakMet:false;
+      return `<div class="req-row">
+        <div class="req-icon ${met?'met':''}">${met?'✓':''}</div>
+        <div><div class="req-title">${r.title}</div><div class="req-desc">${r.desc}</div></div>
+      </div>`;
+    }).join('') +
+    (allMet?`<div style="padding:14px 16px;">
+      <button class="complete-btn" style="margin:0;width:100%;" onclick="promote()">▲ Advance to ${next.name}</button>
+    </div>`:'');
+}
+
+function promote() {
+  const next = BELTS[S.belt+1];
+  if (!next) return;
+  S.belt++; S.sessions=0; S.promotions++; S.exDone={};
+  save();
+  showToast(`PROMOTED TO ${next.name.toUpperCase()}! 🥋`);
+  renderBeltStrip(); renderHome(); renderTrain(); renderCurriculum(); renderPromotion();
+  switchTab('home');
+}
+
+// ── UTILS ──
+function switchTab(name) {
+  ['home','train','belts','test','settings'].forEach(t=>{
+    document.getElementById(`panel-${t}`).classList.toggle('active',t===name);
+    document.getElementById(`tab-${t}`).classList.toggle('active',t===name);
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+function resetProgress() {
+  if (!confirm('Reset all progress? Cannot be undone.')) return;
+  localStorage.removeItem('tkd2_state');
+  location.reload();
+}
+
+init();
+</script>
+</body>
+</html>
